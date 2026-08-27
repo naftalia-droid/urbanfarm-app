@@ -1,4 +1,49 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+@theme {
+  /* Brand & tombol aksi utama — emerald segar */
+  --color-brand: #10b981;
+  --color-brand-strong: #059669;
+  --color-brand-soft: #d1fae5;
+
+  /* Sidebar gelap — deep forest green */
+  --color-sidebar: #064e3b;
+  --color-sidebar-deep: #042f2e;
+  --color-sidebar-active: #065f46;
+  --color-sidebar-text: #a7f3d0;
+  --color-sidebar-text-strong: #ffffff;
+
+  --color-accent: #0d9488;
+  --color-accent-strong: #0f766e;
+  --color-accent-soft: #f0fdfa;
+
+  --color-success-soft: #ecfdf5;
+  --color-warning-soft: #fffbeb;
+  --color-danger-soft: #fef2f2;
+  --color-info-soft: #eff6ff;
+
+  --color-warning: #b45309;
+  --color-info: #1d4ed8;
+  --color-danger: #ef4444;
+  --color-danger-strong: #b91c1c;
+
+  /* Garis & background — light slate, biar card kelihatan mengambang */
+  --color-line: #e2e8f0;
+  --color-line-subtle: #f1f5f9;
+  --color-line-strong: #cbd5e1;
+  --color-line-faint: #f8fafc;
+
+  --color-ink: #0f172a;
+  --color-ink-body: #334155;
+  --color-ink-secondary: #475569;
+  --color-ink-subtle: #64748b;
+  --color-ink-muted: #94a3b8;
+
+  --color-surface-secondary: #f1f5f9;
+  --color-surface-subtle: #f8fafc;
+  --color-surface-inverse: #0f172a;
+  --color-page: #f8fafc;
+}
 
 :root {
   --background: #ffffff;
@@ -19,8 +64,11 @@
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Background halaman dashboard: gradasi lembut + pola titik-titik halus */
+.bg-page-dots {
+  background-color: var(--color-page);
+  background-image:
+    linear-gradient(135deg, rgba(209, 250, 229, 0.5) 0%, rgba(219, 234, 254, 0.4) 100%),
+    radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  background-size: auto, 20px 20px;
 }
