@@ -5,7 +5,6 @@ import { X } from 'lucide-react'
 import Card from '../ui/Card'
 import Table from '../ui/Table'
 import Field from '../ui/Field'
-import BadgeStatus from '../ui/BadgeStatus'
 import { inputClass } from '../../lib/styles'
 import { generateLandId } from '../../data/mockData'
 import type { Land, MediaTanam, SumberAir } from '../../types'
@@ -75,7 +74,7 @@ export default function LandInputPage({
       sumberAir: form.sumberAir,
       sarana: form.sarana,
       prasarana: form.prasarana,
-      synced: true,
+      owner: '',
     })
     setForm(emptyForm)
     setModalOpen(false)
@@ -99,7 +98,7 @@ export default function LandInputPage({
           columns={[
             {
               key: 'name',
-              header: 'Nama Poktan',
+              header: 'Nama Lahan',
               render: (r) => (
                 <button
                   type="button"
@@ -113,13 +112,6 @@ export default function LandInputPage({
             { key: 'address', header: 'Alamat Lengkap' },
             { key: 'mediaTanam', header: 'Media Tanam' },
             { key: 'sumberAir', header: 'Sumber Air' },
-            {
-              key: 'synced',
-              header: 'Status Integrasi',
-              render: (r) => (
-                <BadgeStatus status={r.synced ? 'Aktif' : 'Tertunda'} />
-              ),
-            },
           ]}
           rows={lands}
         />
@@ -242,7 +234,7 @@ export default function LandInputPage({
         </div>
       )}
 
-      {/* Modal: Detail Poktan */}
+      {/* Modal: Detail Lahan */}
       {detailLand && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-xl bg-white shadow-xl">
@@ -260,15 +252,6 @@ export default function LandInputPage({
             </div>
 
             <div className="space-y-4 overflow-y-auto px-6 py-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-ink-subtle">
-                  Status Integrasi
-                </span>
-                <BadgeStatus
-                  status={detailLand.synced ? 'Aktif' : 'Tertunda'}
-                />
-              </div>
-
               <div>
                 <p className="text-xs text-ink-subtle">Alamat Lengkap</p>
                 <p className="text-sm text-ink-body">{detailLand.address}</p>

@@ -10,7 +10,7 @@ interface TableProps<T> {
   emptyLabel?: string
 }
 
-export default function Table<T extends Record<string, unknown>>({
+export default function Table<T extends object>({
   columns,
   rows,
   emptyLabel = 'Belum ada data.',
@@ -47,7 +47,7 @@ export default function Table<T extends Record<string, unknown>>({
                   key={col.key}
                   className="px-5 py-3 text-ink-body whitespace-nowrap first:pl-5 last:pr-5"
                 >
-                  {col.render ? col.render(row) : String(row[col.key] ?? '')}
+                  {col.render ? col.render(row) : String((row as Record<string, unknown>)[col.key] ?? '')}
                 </td>
               ))}
             </tr>

@@ -1,10 +1,23 @@
 import type { LucideIcon } from 'lucide-react'
 
 export type RoleId =
-  'OPERASIONAL' | 'PERENCANA' | 'MANAJER' | 'MITRA' | 'PENGAWAS'
+  | 'OPERASIONAL'
+  | 'PERENCANA'
+  | 'MANAJER'
+  | 'MITRA'
+  | 'PENGAWAS'
+  | 'SUPERADMIN'
 
 export type PageId =
-  'land-input' | 'planning' | 'approval' | 'activity' | 'harvest' | 'sorting-packaging' | 'finance'
+  | 'dashboard'
+  | 'land-input'
+  | 'planning'
+  | 'approval'
+  | 'activity'
+  | 'harvest'
+  | 'sorting-packaging'
+  | 'finance'
+  | 'profil'
 
 export interface RoleConfig {
   id: RoleId
@@ -16,6 +29,7 @@ export interface RoleConfig {
 export interface PageConfig {
   id: PageId
   label: string
+  path: string
   icon: LucideIcon
   roles: RoleId[]
 }
@@ -42,11 +56,12 @@ export interface Land {
   sumberAir: SumberAir
   sarana: string
   prasarana: string
+  // Pemilik / kelompok tani yang mengelola lahan ini
+  owner: string
   // Dipertahankan agar halaman lain (Perencanaan Produksi, dst) tidak error.
   // Boleh dihapus nanti kalau memang sudah tidak dipakai di mana pun.
   area?: number
   commodity?: string
-  synced: boolean
 }
 
 export type BatchStatus =

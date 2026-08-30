@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Upload, AlertTriangle } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { Upload, AlertTriangle, Search } from 'lucide-react'
 import Card from '../ui/Card'
 import Table from '../ui/Table'
 import Modal from '../ui/Modal'
@@ -49,6 +49,8 @@ function generateIssueId(existingCount: number): string {
   return `ISSUE-2026-${String(existingCount + 1).padStart(3, '0')}`
 }
 
+const STAGES: ActivityStage[] = ['Tanam', 'Perawatan', 'Panen']
+
 export default function ActivityPage({
   batches,
   activities,
@@ -74,6 +76,27 @@ export default function ActivityPage({
     jenisMasalah: '',
     deskripsi: '',
   })
+
+  // --- Search & Filter untuk laporan aktivitas ---
+  const [activitySearch, setActivitySearch] = useState('')
+  const [stageFilter, setStageFilter] = useState<string>('')
+
+  const filteredActivities = useMemo(() => {
+    let result = activities
+    if (stageFilter) {
+      result = result.filter((a) => a.stage === stageFilter)
+    }
+    if (activitySearch) {
+      const q = activitySearch.toLowerCase()
+      result = result.filter(
+        (a) =>
+          a.batchId.toLowerCase().includes(q) ||
+          a.desc.toLowerCase().includes(q) ||
+          a.date.toLowerCase().includes(q),
+      )
+    }
+    return result
+  }, [activities, stageFilter, activitySearch])
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -150,6 +173,8 @@ export default function ActivityPage({
                 </button>
               ),
             },
+            { key: 'commodity', header: 'Komoditas' },
+            { key: 'group', header: 'Poktan' },
             {
               key: 'status',
               header: 'Status',
@@ -173,11 +198,40 @@ export default function ActivityPage({
           </button>
         }
       >
+        {/* Search & Filter */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              className={`${inputClass} pl-9`}
+              placeholder="Cari batch ID, deskripsi..."
+              value={activitySearch}
+              onChange={(e) => setActivitySearch(e.target.value)}
+            />
+          </div>
+          <select
+            className={`${inputClass} sm:w-48`}
+            value={stageFilter}
+            onChange={(e) => setStageFilter(e.target.value)}
+          >
+            <option value="">Semua Tahapan</option>
+            {STAGES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <Table<Activity>
           columns={[
             { key: 'date', header: 'Tanggal' },
             { key: 'batchId', header: 'Batch ID' },
-            { key: 'stage', header: 'Tahapan' },
+            {
+              key: 'stage',
+              header: 'Tahapan',
+              render: (r) => <BadgeStatus status={r.stage} />,
+            },
             { key: 'desc', header: 'Deskripsi Kegiatan' },
             {
               key: 'photo',
@@ -190,7 +244,7 @@ export default function ActivityPage({
               ),
             },
           ]}
-          rows={activities}
+          rows={filteredActivities}
         />
       </Card>
 
@@ -308,9 +362,9 @@ export default function ActivityPage({
                 setForm({ ...form, stage: e.target.value as ActivityStage })
               }
             >
-              <option>Tanam</option>
-              <option>Perawatan</option>
-              <option>Panen</option>
+              {STAGES.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
             </select>
           </Field>
           <Field label="Deskripsi kegiatan">
