@@ -1,11 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import Card from '../ui/Card'
 import Table from '../ui/Table'
 import Field from '../ui/Field'
-import BadgeStatus from '../ui/BadgeStatus'
 import { inputClass } from '../../lib/styles'
 import { generateLandId } from '../../data/mockData'
 import type { Land, MediaTanam, SumberAir } from '../../types'
@@ -25,6 +24,8 @@ interface FormState {
   sarana: string
   prasarana: string
 }
+
+type GeocodeStatus = 'idle' | 'loading' | 'success' | 'error'
 
 const MEDIA_TANAM_OPTIONS: MediaTanam[] = [
   'Poly Bag',
@@ -46,6 +47,33 @@ const emptyForm: FormState = {
   prasarana: '',
 }
 
+// Ubah alamat jadi koordinat lewat API route kita sendiri (app/api/geocode),
+// yang meneruskan request ke Google Geocoding API di sisi server.
+async function geocodeAddress(
+  address: string,
+): Promise<{ lat: string; lon: string } | null> {
+  try {
+    const res = await fetch(`/api/geocode?address=${encodeURIComponent(address)}`)
+    if (!res.ok) return null
+    const data = await res.json()
+    if (!data.lat || !data.lon) return null
+    return { lat: data.lat, lon: data.lon }
+  } catch {
+    return null
+  }
+}
+
+// Peta pakai Google Maps Embed API. Key ini PUBLIC (kelihatan di browser),
+// makanya wajib dibatasi lewat HTTP referrer restriction di Google Cloud Console.
+function mapEmbedUrl(lat: string, lon: string): string {
+  const embedKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY
+  return `https://www.google.com/maps/embed/v1/place?key=${embedKey}&q=${lat},${lon}&zoom=16`
+}
+
+function mapLinkUrl(lat: string, lon: string): string {
+  return `https://www.google.com/maps?q=${lat},${lon}`
+}
+
 export default function LandInputPage({
   lands,
   onAddLand,
@@ -53,6 +81,7 @@ export default function LandInputPage({
   const [modalOpen, setModalOpen] = useState(false)
   const [detailLand, setDetailLand] = useState<Land | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm)
+  const [geocodeStatus, setGeocodeStatus] = useState<GeocodeStatus>('idle')
 
   const updateField = <K extends keyof FormState>(
     key: K,
@@ -60,6 +89,31 @@ export default function LandInputPage({
   ) => {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
+
+  // Cari koordinat otomatis setiap kali alamat diubah (debounce 800ms).
+  useEffect(() => {
+    if (!modalOpen) return
+    if (!form.address || form.address.trim().length < 5) {
+      setGeocodeStatus('idle')
+      return
+    }
+    setGeocodeStatus('loading')
+    const timer = setTimeout(async () => {
+      const result = await geocodeAddress(form.address)
+      if (result) {
+        setForm((prev) => ({
+          ...prev,
+          latitude: result.lat,
+          longitude: result.lon,
+        }))
+        setGeocodeStatus('success')
+      } else {
+        setGeocodeStatus('error')
+      }
+    }, 800)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.address, modalOpen])
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -78,6 +132,7 @@ export default function LandInputPage({
       synced: true,
     })
     setForm(emptyForm)
+    setGeocodeStatus('idle')
     setModalOpen(false)
   }
 
@@ -114,11 +169,14 @@ export default function LandInputPage({
             { key: 'mediaTanam', header: 'Media Tanam' },
             { key: 'sumberAir', header: 'Sumber Air' },
             {
-              key: 'synced',
-              header: 'Status Integrasi',
-              render: (r) => (
-                <BadgeStatus status={r.synced ? 'Aktif' : 'Tertunda'} />
-              ),
+              key: 'sarana',
+              header: 'Sarana',
+              render: (r) => r.sarana || '—',
+            },
+            {
+              key: 'prasarana',
+              header: 'Prasarana',
+              render: (r) => r.prasarana || '—',
             },
           ]}
           rows={lands}
@@ -162,23 +220,37 @@ export default function LandInputPage({
                 />
               </Field>
 
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Latitude">
-                  <input
-                    className={inputClass}
-                    value={form.latitude}
-                    onChange={(e) => updateField('latitude', e.target.value)}
-                    placeholder="cth. -7.2575"
-                  />
-                </Field>
-                <Field label="Longitude">
-                  <input
-                    className={inputClass}
-                    value={form.longitude}
-                    onChange={(e) => updateField('longitude', e.target.value)}
-                    placeholder="cth. 112.7521"
-                  />
-                </Field>
+              <div className="mb-4">
+                <p className="mb-1.5 text-sm font-medium text-ink-body">
+                  Lokasi di peta
+                </p>
+                {geocodeStatus === 'idle' && (
+                  <div className="flex h-40 items-center justify-center rounded-lg border border-line bg-surface-subtle px-4 text-center text-xs text-ink-muted">
+                    Peta akan muncul otomatis setelah alamat diisi
+                  </div>
+                )}
+                {geocodeStatus === 'loading' && (
+                  <div className="flex h-40 items-center justify-center rounded-lg border border-line bg-surface-subtle px-4 text-center text-xs text-ink-muted">
+                    Mencari lokasi...
+                  </div>
+                )}
+                {geocodeStatus === 'error' && (
+                  <div className="flex h-40 items-center justify-center rounded-lg border border-line bg-surface-subtle px-4 text-center text-xs text-ink-muted">
+                    Lokasi tidak ditemukan, coba alamat yang lebih spesifik
+                  </div>
+                )}
+                {geocodeStatus === 'success' && form.latitude && form.longitude && (
+                  <div className="space-y-1.5">
+                    <iframe
+                      title="Lokasi lahan"
+                      className="h-40 w-full rounded-lg border border-line"
+                      src={mapEmbedUrl(form.latitude, form.longitude)}
+                    />
+                    <p className="text-xs text-ink-subtle">
+                      Koordinat: {form.latitude}, {form.longitude}
+                    </p>
+                  </div>
+                )}
               </div>
 
               <Field label="Media tanam">
@@ -260,33 +332,37 @@ export default function LandInputPage({
             </div>
 
             <div className="space-y-4 overflow-y-auto px-6 py-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-ink-subtle">
-                  Status Integrasi
-                </span>
-                <BadgeStatus
-                  status={detailLand.synced ? 'Aktif' : 'Tertunda'}
-                />
-              </div>
-
               <div>
                 <p className="text-xs text-ink-subtle">Alamat Lengkap</p>
                 <p className="text-sm text-ink-body">{detailLand.address}</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <p className="text-xs text-ink-subtle">Latitude</p>
+              <div>
+                <p className="mb-1.5 text-xs text-ink-subtle">Lokasi di Peta</p>
+                {detailLand.latitude && detailLand.longitude ? (
+                  <div className="space-y-1.5">
+                    <iframe
+                      title={`Peta ${detailLand.name}`}
+                      className="h-48 w-full rounded-lg border border-line"
+                      src={mapEmbedUrl(detailLand.latitude, detailLand.longitude)}
+                    />
+                    <p className="text-xs text-ink-subtle">
+                      Koordinat: {detailLand.latitude}, {detailLand.longitude}
+                    </p>
+                    <a
+                      href={mapLinkUrl(detailLand.latitude, detailLand.longitude)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block text-xs text-brand-strong hover:underline"
+                    >
+                      Buka peta penuh
+                    </a>
+                  </div>
+                ) : (
                   <p className="text-sm text-ink-body">
-                    {detailLand.latitude || '—'}
+                    Lokasi belum tersedia
                   </p>
-                </div>
-                <div>
-                  <p className="text-xs text-ink-subtle">Longitude</p>
-                  <p className="text-sm text-ink-body">
-                    {detailLand.longitude || '—'}
-                  </p>
-                </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
