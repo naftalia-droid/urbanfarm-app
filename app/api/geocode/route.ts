@@ -29,9 +29,13 @@ export async function GET(request: NextRequest) {
     const data = await res.json()
 
     if (data.status !== 'OK' || !data.results?.length) {
+      console.error('Geocoding gagal:', data.status, data.error_message)
       return NextResponse.json(
-        { error: 'Lokasi tidak ditemukan' },
-        { status: 404 },
+        {
+          error: data.status,
+          message: data.error_message || 'Lokasi tidak ditemukan',
+        },
+        { status: data.status === 'ZERO_RESULTS' ? 404 : 400 },
       )
     }
 

@@ -1,45 +1,9 @@
-import type { Activity, Batch, Land, User } from '../types'
+// ============================================================
+// MOCK DATA — Data dummy untuk development / demo.
+// Hapus file ini (atau ganti isi) saat sudah terhubung database.
+// ============================================================
 
-// NOTE: data di file ini sekadar mock untuk development.
-// Saat backend siap, ganti pemanggilannya dengan fetch ke API sungguhan.
-
-export const mockUsers: User[] = [
-  {
-    name: 'Budi Santoso',
-    email: 'demo.operasional@urbanfarm.io',
-    password: 'demo123',
-    role: 'OPERASIONAL',
-    extra: 'Poktan Sumber Makmur',
-  },
-  {
-    name: 'Dr. Siti Aminah',
-    email: 'demo.perencana@urbanfarm.io',
-    password: 'demo123',
-    role: 'PERENCANA',
-    extra: '',
-  },
-  {
-    name: 'Agus Pratama',
-    email: 'demo.manajer@urbanfarm.io',
-    password: 'demo123',
-    role: 'MANAJER',
-    extra: '',
-  },
-  {
-    name: 'Rina Wulandari',
-    email: 'demo.mitra@urbanfarm.io',
-    password: 'demo123',
-    role: 'MITRA',
-    extra: 'Tim Riset ITS-04',
-  },
-  {
-    name: 'Ahmad Fauzi',
-    email: 'demo.pengawas@urbanfarm.io',
-    password: 'demo123',
-    role: 'PENGAWAS',
-    extra: '',
-  },
-]
+import type { Activity, Batch, Land } from '../types'
 
 export const mockLands: Land[] = [
   {
@@ -52,9 +16,9 @@ export const mockLands: Land[] = [
     sumberAir: 'PDAM',
     sarana: 'Green house, pompa air',
     prasarana: 'Jalan akses, jaringan listrik',
+    owner: 'Poktan Sumber Makmur',
     area: 50,
     commodity: 'Pakcoy',
-    synced: true,
   },
   {
     id: 'L-002',
@@ -66,9 +30,9 @@ export const mockLands: Land[] = [
     sumberAir: 'Sumur',
     sarana: 'Rak hidroponik',
     prasarana: 'Atap plastik UV',
+    owner: 'Poktan Tani Jaya',
     area: 100,
     commodity: 'Selada Hijau',
-    synced: true,
   },
   {
     id: 'L-003',
@@ -80,9 +44,9 @@ export const mockLands: Land[] = [
     sumberAir: 'Sungai',
     sarana: 'Mulsa, pupuk organik',
     prasarana: 'Pagar keliling',
+    owner: 'Poktan Hijau Lestari',
     area: 25,
     commodity: 'Bayam Merah',
-    synced: false,
   },
 ]
 

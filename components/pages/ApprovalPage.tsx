@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
+import { Search } from 'lucide-react'
 import Card from '../ui/Card'
 import Table from '../ui/Table'
 import Field from '../ui/Field'
@@ -17,8 +18,46 @@ export default function ApprovalPage({
 }: ApprovalPageProps) {
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({})
 
-  const pending = batches.filter((b) => b.status === 'Sudah Panen')
-  const others = batches.filter((b) => b.status !== 'Sudah Panen')
+  // Search & filter
+  const [searchQuery, setSearchQuery] = useState('')
+  const [poktanFilter, setPoktanFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+
+  const poktanList = useMemo(
+    () => [...new Set(batches.map((b) => b.group).filter(Boolean))],
+    [batches],
+  )
+
+  const pending = useMemo(
+    () =>
+      batches
+        .filter((b) => b.status === 'Sudah Panen')
+        .sort((a, b) => b.id.localeCompare(a.id)),
+    [batches],
+  )
+
+  const filteredOthers = useMemo(() => {
+    let result = batches
+      .filter((b) => b.status !== 'Sudah Panen')
+      .sort((a, b) => b.id.localeCompare(a.id))
+
+    if (poktanFilter) {
+      result = result.filter((b) => b.group === poktanFilter)
+    }
+    if (statusFilter) {
+      result = result.filter((b) => b.status === statusFilter)
+    }
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase()
+      result = result.filter(
+        (b) =>
+          b.id.toLowerCase().includes(q) ||
+          b.commodity.toLowerCase().includes(q) ||
+          b.group.toLowerCase().includes(q),
+      )
+    }
+    return result
+  }, [batches, poktanFilter, statusFilter, searchQuery])
 
   const approve = (id: string) => {
     onUpdateBatch(id, { status: 'Selesai', notes: noteDrafts[id] ?? '' })
@@ -74,11 +113,47 @@ export default function ApprovalPage({
         </div>
       </Card>
 
-      <Card title="Riwayat Rencana Lain">
+      <Card title="Riwayat Rencana">
+        {/* Search & Filter */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              className={`${inputClass} pl-9`}
+              placeholder="Cari batch ID, komoditas, poktan..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <select
+            className={`${inputClass} sm:w-48`}
+            value={poktanFilter}
+            onChange={(e) => setPoktanFilter(e.target.value)}
+          >
+            <option value="">Semua Poktan</option>
+            {poktanList.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          <select
+            className={`${inputClass} sm:w-48`}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="">Semua Status</option>
+            <option value="Belum Dimulai">Belum Dimulai</option>
+            <option value="Sedang Diproduksi">Sedang Diproduksi</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+        </div>
+
         <Table<Batch>
           columns={[
             { key: 'id', header: 'Batch ID' },
             { key: 'commodity', header: 'Komoditas' },
+            { key: 'group', header: 'Poktan' },
             {
               key: 'status',
               header: 'Status',
@@ -91,7 +166,7 @@ export default function ApprovalPage({
                 r.notes || <span className="text-ink-muted">—</span>,
             },
           ]}
-          rows={others}
+          rows={filteredOthers}
         />
       </Card>
     </div>

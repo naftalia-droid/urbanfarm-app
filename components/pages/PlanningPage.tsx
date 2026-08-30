@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { ClipboardList, Clock, CheckCircle2, Plus, X } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { ClipboardList, Clock, CheckCircle2, Plus, X, Search } from 'lucide-react'
 import Card from '../ui/Card'
 import Table from '../ui/Table'
 import Modal from '../ui/Modal'
@@ -62,6 +62,75 @@ export default function PlanningPage({
   const [modalOpen, setModalOpen] = useState(false)
   const [detailLand, setDetailLand] = useState<Land | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm)
+
+  // --- Search & filter untuk data lahan ---
+  const [landSearch, setLandSearch] = useState('')
+  const [landPoktanFilter, setLandPoktanFilter] = useState('')
+
+  // --- Search & filter untuk rencana produksi ---
+  const [batchSearch, setBatchSearch] = useState('')
+  const [batchPoktanFilter, setBatchPoktanFilter] = useState('')
+
+  // Daftar poktan unik dari lands
+  const poktanList = useMemo(
+    () => [...new Set(lands.map((l) => l.owner).filter(Boolean))],
+    [lands],
+  )
+
+  // Daftar poktan unik dari batches
+  const batchPoktanList = useMemo(
+    () => [...new Set(batches.map((b) => b.group).filter(Boolean))],
+    [batches],
+  )
+
+  // Data lahan dikelompokkan per poktan
+  const filteredLands = useMemo(() => {
+    let result = lands
+    if (landPoktanFilter) {
+      result = result.filter((l) => l.owner === landPoktanFilter)
+    }
+    if (landSearch) {
+      const q = landSearch.toLowerCase()
+      result = result.filter(
+        (l) =>
+          l.name.toLowerCase().includes(q) ||
+          l.owner.toLowerCase().includes(q) ||
+          l.address.toLowerCase().includes(q),
+      )
+    }
+    return result
+  }, [lands, landPoktanFilter, landSearch])
+
+  // Lahan dikelompokkan per poktan (owner)
+  const landsByOwner = useMemo(() => {
+    const groups: Record<string, Land[]> = {}
+    for (const land of filteredLands) {
+      const key = land.owner || 'Tanpa Poktan'
+      if (!groups[key]) groups[key] = []
+      groups[key].push(land)
+    }
+    return groups
+  }, [filteredLands])
+
+  // Rencana produksi difilter
+  const filteredBatches = useMemo(() => {
+    let result = [...batches].sort(
+      (a, b) => b.id.localeCompare(a.id), // terbaru dulu
+    )
+    if (batchPoktanFilter) {
+      result = result.filter((b) => b.group === batchPoktanFilter)
+    }
+    if (batchSearch) {
+      const q = batchSearch.toLowerCase()
+      result = result.filter(
+        (b) =>
+          b.id.toLowerCase().includes(q) ||
+          b.commodity.toLowerCase().includes(q) ||
+          b.group.toLowerCase().includes(q),
+      )
+    }
+    return result
+  }, [batches, batchPoktanFilter, batchSearch])
 
   const updateField = <K extends keyof FormState>(
     key: K,
@@ -169,30 +238,78 @@ export default function PlanningPage({
         />
       </div>
 
+      {/* Data Lahan per Poktan */}
       <Card
         title="Data Lahan Tersedia"
-        subtitle="Sumber data untuk menyusun rencana produksi"
+        subtitle="Data lahan yang tersedia per kelompok tani"
       >
-        <Table<Land>
-          columns={[
-            {
-              key: 'name',
-              header: 'Nama Lahan',
-              render: (r) => (
-                <button
-                  type="button"
-                  onClick={() => setDetailLand(r)}
-                  className="font-medium text-brand-strong hover:underline"
-                >
-                  {r.name}
-                </button>
-              ),
-            },
-          ]}
-          rows={lands}
-        />
+        {/* Search & Filter */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              className={`${inputClass} pl-9`}
+              placeholder="Cari poktan atau nama lahan..."
+              value={landSearch}
+              onChange={(e) => setLandSearch(e.target.value)}
+            />
+          </div>
+          <select
+            className={`${inputClass} sm:w-56`}
+            value={landPoktanFilter}
+            onChange={(e) => setLandPoktanFilter(e.target.value)}
+          >
+            <option value="">Semua Poktan</option>
+            {poktanList.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Grouped by poktan */}
+        {Object.keys(landsByOwner).length === 0 && (
+          <p className="text-sm text-ink-muted py-4 text-center">
+            Tidak ada data lahan yang sesuai filter.
+          </p>
+        )}
+        {Object.entries(landsByOwner).map(([owner, ownerLands]) => (
+          <div key={owner} className="mb-4 last:mb-0">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-brand-soft text-brand-strong text-xs font-semibold">
+                {owner}
+              </span>
+              <span className="text-xs text-ink-muted">
+                {ownerLands.length} lahan
+              </span>
+            </div>
+            <Table<Land>
+              columns={[
+                {
+                  key: 'name',
+                  header: 'Nama Lahan',
+                  render: (r) => (
+                    <button
+                      type="button"
+                      onClick={() => setDetailLand(r)}
+                      className="font-medium text-brand-strong hover:underline"
+                    >
+                      {r.name}
+                    </button>
+                  ),
+                },
+                { key: 'address', header: 'Alamat' },
+                { key: 'mediaTanam', header: 'Media Tanam' },
+                { key: 'sumberAir', header: 'Sumber Air' },
+              ]}
+              rows={ownerLands}
+            />
+          </div>
+        ))}
       </Card>
 
+      {/* Rencana Produksi */}
       <Card
         title="Rencana Produksi per Batch"
         subtitle="Modul 2 — Production Planning"
@@ -205,6 +322,31 @@ export default function PlanningPage({
           </button>
         }
       >
+        {/* Search & Filter */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              className={`${inputClass} pl-9`}
+              placeholder="Cari batch ID, komoditas..."
+              value={batchSearch}
+              onChange={(e) => setBatchSearch(e.target.value)}
+            />
+          </div>
+          <select
+            className={`${inputClass} sm:w-56`}
+            value={batchPoktanFilter}
+            onChange={(e) => setBatchPoktanFilter(e.target.value)}
+          >
+            <option value="">Semua Poktan</option>
+            {batchPoktanList.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <Table<Batch>
           columns={[
             { key: 'id', header: 'Production Batch ID' },
@@ -242,45 +384,18 @@ export default function PlanningPage({
                   <span className="text-ink-muted">—</span>
                 ),
             },
-            {
-              key: 'fertilizerQty',
-              header: 'Kebutuhan Pupuk',
-              render: (r) =>
-                r.fertilizerQty != null ? (
-                  `${r.fertilizerQty} ${r.fertilizerUnit}`
-                ) : (
-                  <span className="text-ink-muted">—</span>
-                ),
-            },
-            {
-              key: 'treatments',
-              header: 'Kebutuhan Treatment',
-              render: (r) =>
-                r.treatments.length > 0 ? (
-                  r.treatments
-                    .map((t) => `${t.jenis} (${t.jumlah} ${t.satuan})`)
-                    .join(', ')
-                ) : (
-                  <span className="text-ink-muted">—</span>
-                ),
-            },
             { key: 'group', header: 'Kelompok' },
             {
               key: 'status',
               header: 'Status',
               render: (r) => <BadgeStatus status={r.status} />,
             },
-            {
-              key: 'notes',
-              header: 'Catatan Manajer',
-              render: (r) =>
-                r.notes || <span className="text-ink-muted">—</span>,
-            },
           ]}
-          rows={batches}
+          rows={filteredBatches}
         />
       </Card>
 
+      {/* Modal: Susun Rencana Produksi */}
       <Modal
         open={modalOpen}
         title="Susun Rencana Produksi"
@@ -464,11 +579,11 @@ export default function PlanningPage({
       >
         {detailLand && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-ink-subtle">
-                Status Integrasi
-              </span>
-              <BadgeStatus status={detailLand.synced ? 'Aktif' : 'Tertunda'} />
+            <div>
+              <p className="text-xs text-ink-subtle">Pemilik / Poktan</p>
+              <p className="text-sm text-ink-body font-medium">
+                {detailLand.owner || '—'}
+              </p>
             </div>
 
             <div>
