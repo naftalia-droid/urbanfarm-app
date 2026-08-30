@@ -17,18 +17,11 @@ export default function ApprovalPage({
 }: ApprovalPageProps) {
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({})
 
-  const pending = batches.filter((b) => b.status === 'Menunggu Review')
-  const others = batches.filter((b) => b.status !== 'Menunggu Review')
+  const pending = batches.filter((b) => b.status === 'Sudah Panen')
+  const others = batches.filter((b) => b.status !== 'Sudah Panen')
 
   const approve = (id: string) => {
-    onUpdateBatch(id, { status: 'Disetujui', notes: noteDrafts[id] ?? '' })
-  }
-
-  const requestRevision = (id: string) => {
-    onUpdateBatch(id, {
-      status: 'Perlu Revisi',
-      notes: noteDrafts[id] || 'Perlu penyesuaian, mohon direvisi.',
-    })
+    onUpdateBatch(id, { status: 'Selesai', notes: noteDrafts[id] ?? '' })
   }
 
   return (
@@ -74,12 +67,6 @@ export default function ApprovalPage({
                   className="text-xs font-medium bg-brand text-white px-3 py-2 rounded-lg hover:bg-brand-strong"
                 >
                   Setujui &amp; Teruskan
-                </button>
-                <button
-                  onClick={() => requestRevision(batch.id)}
-                  className="text-xs font-medium bg-white border border-line-strong text-ink-secondary px-3 py-2 rounded-lg hover:bg-surface-subtle"
-                >
-                  Minta Revisi
                 </button>
               </div>
             </div>

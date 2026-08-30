@@ -4,7 +4,7 @@ export type RoleId =
   'OPERASIONAL' | 'PERENCANA' | 'MANAJER' | 'MITRA' | 'PENGAWAS'
 
 export type PageId =
-  'land-input' | 'planning' | 'approval' | 'activity' | 'harvest' | 'finance'
+  'land-input' | 'planning' | 'approval' | 'activity' | 'harvest' | 'sorting-packaging' | 'finance'
 
 export interface RoleConfig {
   id: RoleId
@@ -26,32 +26,50 @@ export interface User {
   password: string
   role: RoleId
   extra: string
+  phone?: string
 }
+
+export type MediaTanam = 'Poly Bag' | 'Kolam' | 'Tanah' | 'Pipa Hidroponik'
+export type SumberAir = 'PDAM' | 'Sumur' | 'Sungai' | 'Air Laut'
 
 export interface Land {
   id: string
   name: string
-  area: number
-  commodity: string
+  address: string
+  latitude: string
+  longitude: string
+  mediaTanam: MediaTanam
+  sumberAir: SumberAir
   sarana: string
+  prasarana: string
+  // Dipertahankan agar halaman lain (Perencanaan Produksi, dst) tidak error.
+  // Boleh dihapus nanti kalau memang sudah tidak dipakai di mana pun.
+  area?: number
+  commodity?: string
   synced: boolean
 }
 
 export type BatchStatus =
-  | 'Menunggu Review'
-  | 'Disetujui'
-  | 'Perlu Revisi'
-  | 'Siap Panen'
-  | 'Dipanen'
+  | 'Belum Dimulai'
+  | 'Sedang Diproduksi'
+  | 'Sudah Panen'
   | 'Selesai'
 
-export type ActivityStage = 'Tanam' | 'Perawatan' | 'Kendala Lapangan'
+export type ActivityStage = 'Tanam' | 'Perawatan' | 'Panen'
 
-export type Distribution = 'Dijual Langsung' | 'Diolah'
+export type Distribution = 'Langsung Dijual' | 'Diolah Lebih Lanjut'
+export type SortQuality = 'Kurang Baik' | 'Cukup' | 'Baik'
 
 export interface Treatment {
   dosis: string
   tanggal: string
+}
+
+// Satu baris kebutuhan treatment: Jenis, Jumlah, Satuan (isian manual user)
+export interface TreatmentItem {
+  jenis: string
+  jumlah: number
+  satuan: string
 }
 
 export interface Cost {
@@ -64,9 +82,23 @@ export interface Batch {
   id: string
   commodity: string
   group: string
-  targetKg: number
   status: BatchStatus
   notes: string
+
+  // --- Rencana Produksi (field baru, Modul 2) ---
+  seedQty: number | null
+  seedUnit: string
+  targetHarvestQty: number | null
+  targetHarvestUnit: string
+  plantingDate: string
+  estimatedHarvestDate: string
+  fertilizerQty: number | null
+  fertilizerUnit: string
+  treatments: TreatmentItem[]
+
+  // --- Dipertahankan agar halaman lain (Approval, Harvest, Finance) tidak error ---
+  // Diisi otomatis dari field baru di atas saat rencana dibuat.
+  targetKg: number
   needsChitosan: boolean
   treatment: Treatment | null
   harvestKg: number | null

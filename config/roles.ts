@@ -7,6 +7,7 @@ import {
   NotebookPen,
   MapPin,
   Beaker,
+  PackageSearch,
 } from 'lucide-react'
 import type { PageConfig, RoleConfig, RoleId } from '../types'
 
@@ -50,7 +51,7 @@ export function roleLabel(id: RoleId): string {
 export const PAGES: PageConfig[] = [
   {
     id: 'land-input',
-    label: 'Input Lahan & Sarana',
+    label: 'Data Lahan',
     icon: MapPin,
     roles: ['OPERASIONAL'],
   },
@@ -77,6 +78,12 @@ export const PAGES: PageConfig[] = [
     label: 'Panen & Treatment',
     icon: Beaker,
     roles: ['OPERASIONAL', 'MITRA'],
+  },
+  {
+    id: 'sorting-packaging',
+    label: 'Sortasi & Packaging',
+    icon: PackageSearch,
+    roles: ['OPERASIONAL'],
   },
   {
     id: 'finance',

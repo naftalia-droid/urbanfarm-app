@@ -17,6 +17,7 @@ import PlanningPage from '../components/pages/PlanningPage'
 import ApprovalPage from '../components/pages/ApprovalPage'
 import ActivityPage from '../components/pages/ActivityPage'
 import HarvestPage from '../components/pages/HarvestPage'
+import SortingPackagingPage from '../components/pages/SortingPackagingPage'
 import FinancePage from '../components/pages/FinancePage'
 import type { Activity, Batch, Land, PageId, RoleId, User } from '../types'
 
@@ -113,6 +114,7 @@ export default function UrbanFarmApp() {
                 onAddActivity={(activity) =>
                   setActivities((prev) => [activity, ...prev])
                 }
+                onUpdateBatch={updateBatch}
               />
             )}
             {isAllowed && currentPage === 'harvest' && (
@@ -121,6 +123,9 @@ export default function UrbanFarmApp() {
                 batches={batches}
                 onUpdateBatch={updateBatch}
               />
+            )}
+            {isAllowed && currentPage === 'sorting-packaging' && (
+              <SortingPackagingPage batches={batches} />
             )}
             {isAllowed && currentPage === 'finance' && (
               <FinancePage

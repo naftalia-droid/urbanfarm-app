@@ -34,9 +34,7 @@ export default function HarvestPage({
     Record<string, HarvestDraft>
   >({})
 
-  const readyBatches = batches.filter(
-    (b) => b.status === 'Siap Panen' || b.status === 'Dipanen',
-  )
+  const readyBatches = batches.filter((b) => b.status === 'Sudah Panen')
 
   const submitTreatment = (id: string) => {
     const draft = treatmentDrafts[id] ?? {}
@@ -49,8 +47,7 @@ export default function HarvestPage({
     const draft = harvestDrafts[id] ?? {}
     onUpdateBatch(id, {
       harvestKg: draft.kg ?? 0,
-      distribution: draft.distribution ?? 'Dijual Langsung',
-      status: 'Dipanen',
+      distribution: draft.distribution ?? 'Langsung Dijual',
     })
   }
 
@@ -178,8 +175,8 @@ export default function HarvestPage({
                         })
                       }
                     >
-                      <option>Dijual Langsung</option>
-                      <option>Diolah</option>
+                      <option>Langsung Dijual</option>
+                      <option>Diolah Lebih Lanjut</option>
                     </select>
                   </Field>
                   <button
